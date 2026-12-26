@@ -1,63 +1,19 @@
-# LagDetective
+# LagDetective — native C++17
+[Русский](README.ru.md)
 
-**Preview 0.1.0** — [Download the complete source tree (ZIP)](LagDetective-0.1.0-source.zip). Extract the archive before running the instructions below. The package includes tests and all nested files.
+Explicit local, in-memory resource recorder. Mark a freeze to inspect preceding sampled CPU/RAM, disk throughput and process CPU/RSS/I/O candidates, sampling gaps and access limits. **Evidence, not proof of cause.** No stress tests, process control, command lines, environment, paths, content, keylogging or auto-start.
 
+Linux: `g++ -std=c++17 -O2 -pthread src/main.cpp -o LagDetective`.
+CMake: `cmake -S . -B build && cmake --build build --config Release`.
+MSVC: `cl /std:c++17 /EHsc /O2 /DUNICODE /D_UNICODE /DNOMINMAX src\main.cpp psapi.lib pdh.lib user32.lib gdi32.lib comdlg32.lib /Fe:LagDetective.exe`.
 
-A lightweight, local-first freeze evidence recorder for ordinary computer users. Open it **before** a game or application starts stuttering. Mark the freeze when the computer responds again and inspect recent resource evidence instead of guessing.
+- `LagDetective --gui` native Win32 Start/Stop, CPU/RAM GDI plot, Mark freeze and explicit export.
+- `LagDetective --interval 1 --window 60 --duration 10 --report new.json`
+- Enter marks; q/Ctrl-C stops console recorder. `--quiet` hides periodic counters.
+- `LagDetective --self-test`
 
-[Русский README](README.ru.md)
+Interval 0.25–10s, window 5–300s, default 60s; at most 2048 processes and ~2s process sampling budget/pass, 1200 samples/200k observed process rows in ring. Old samples may be evicted early, partial reported. PID + OS-specific creation counter prevents mixed rates across reused PID; creation counter is not portable wallclock time. CPU percent 100% whole machine; RSS includes shared pages; Windows process I/O includes non-disk I/O. Windows uses Toolhelp basename, query-limited counters, GlobalMemoryStatusEx, GetSystemTimes (system CPU unknown on multi-group systems), optional English PDH disk throughput; disk busy time unavailable. Linux /proc/stat, meminfo, diskstats for eligible whole disks, per-process stat/io (name is process-controlled); device layers may affect coverage. No attribution from missing rates. Sampling gaps may mean scheduling or suspend, not necessarily freezes. Local export includes process names/PIDs; explicit new JSON only, no deletion. Cloud Linux short bounded sample and synthetic tests verified; Windows x64 cross-build verified, real Windows GUI/collector untested. MIT.
 
-**Version 0.1.0 — early preview.** This is a working process/resource recorder, not a driver-level profiler or guaranteed root-cause detector.
+**Native 0.2.0 migration**: the prior Python 0.1.0 implementation remains available for rollback. The new build does not use Python at runtime. Windows runtime and visual GUI testing remain unverified.
 
-## Install
-
-Python 3.10+ and psutil (Windows/Linux; Tkinter for optional GUI).
-
-```bash
-python -m pip install .
-lagdetective --gui
-```
-
-Without installation (after installing requirements):
-
-```bash
-python -m pip install -r requirements.txt
-python -m lagdetective --gui
-```
-
-If Tkinter is absent, use the terminal mode.
-
-```bash
-python -m lagdetective
-```
-
-Press Enter after a freeze to show a report; type q and Enter or Ctrl+C to stop.
-A limited recording for testing:
-
-```bash
-python -m lagdetective --interval 0.5 --duration 10 --report lag-report.json
-```
-
-The report destination must be a **new file**; it will never overwrite a file. GUI users click **Mark freeze**, then **Save report** to keep a local JSON report.
-
-## What it records
-
-* A sliding time window of 60 seconds by default (5–300 configurable).
-* Machine CPU, memory pressure proxy (percentage not available for immediate use), disk throughput and aggregate disk busy time where OS counters allow.
-* Process PID + creation timestamp, short executable name, CPU usage normalized to total logical cores, resident memory and process I/O.
-* Peaks and ranked process candidates, last five seconds of system samples, long sampling intervals, inaccessible process counts.
-* No file contents, arguments, full executable paths, screen capture, audio, telemetry, admin elevation, or network activity initiated by the program.
-
-## Interpret the data correctly
-
-A high number establishes correlation, **not causation**. A process using 100% CPU means it consumed all logical cores in the observed interval. RSS can include shared pages, and process I/O may include cached or non-disk I/O (especially Windows). Disk busy time is summed across devices in milliseconds per second where available; it is not a percentage and can exceed 1000. Missing/reset counters are represented by null rather than guessed values. Process creation timestamp separates reused PIDs. New processes have no rate until a second observation.
-
-A long sampling interval may indicate scheduler delays, overload, suspend, or sampling overhead. It is not proof of a machine-wide freeze. Sampling cannot capture every short-lived or protected process; GPU/VRAM, DPC and detailed I/O latency are not measured yet. OS or container counter scope may differ from the visible process list. Do not compare counters across machines without context. Review any exported report before sharing, because process names and timestamps may disclose which software was open.
-
-## Tests
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-Real CLI sampling and synthetic counter tests run on Linux. Windows support is designed around the portable psutil APIs but has not yet been verified on physical Windows, including Tk GUI. This is free software under MIT.
+[Native 0.2.0 source archive](LagDetective-0.2.0-native-source.zip)
